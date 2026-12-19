@@ -1,0 +1,15 @@
+{
+  "name": "mooves",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "dev:api": "pnpm --filter @mooves/api dev",
+    "dev:web": "pnpm --filter @mooves/web dev",
+    "build:preview": "pnpm --filter @mooves/web build:preview"
+  }
+}
