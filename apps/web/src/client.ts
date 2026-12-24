@@ -21,7 +21,7 @@ export class ClientError extends Error {
   }
 }
 
-const STORAGE_KEY = 'mooves.sandbox.v1';
+const STORAGE_KEY = 'mooves.sandbox.v2'; // raise the number when saved sample data changes shape
 
 const safeStorage = {
   read(): Partial<StoreSnapshot> | undefined {
