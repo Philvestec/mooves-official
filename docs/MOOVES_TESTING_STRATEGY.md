@@ -1,26 +1,28 @@
 # Mooves testing strategy
 
-## Suites and current results (19 Dec 2026)
-| Suite | Command | Tests | Result |
-|---|---|---|---|
-| Core unit + journey | `pnpm --filter @mooves/core test` | 24 | pass |
-| API integration over real HTTP + SQLite | `pnpm --filter @mooves/api test` | 5 | pass |
-| Web client unit | `pnpm --filter @mooves/web test` | 3 | pass |
-| Browser journey (Playwright, Chromium) | `pnpm --filter @mooves/web e2e` | 1 scripted journey, 9 stages | pass |
-| Type checks | `pnpm typecheck` | 3 packages | pass |
+## Results, 24 December 2026
+| Suite | Command | Result |
+|---|---|---|
+| Core rules and journeys | `pnpm --filter @mooves/core test` | 70 pass |
+| API over real HTTP and SQLite | `pnpm --filter @mooves/api test` | 7 pass |
+| Web client | `pnpm --filter @mooves/web test` | 3 pass |
+| Browser, sandbox | `pnpm --filter @mooves/web e2e` | 12 journeys pass at 390 px and at 1360 px |
+| Browser, real API and database, three people signed in | `pnpm --filter @mooves/web e2e:server` | 5 stages pass |
+| Accessibility (axe, WCAG 2.2 AA) | run by hand on 27 screens, both sizes | no violations |
+| Types | `pnpm typecheck` | clean |
 
-## What is covered
-- Pricing: integer pence, totals, vehicle selection, surcharges, unavailable services.
-- Lifecycle: allowed edges, skipped states, wrong actor, terminal states.
-- Full customer → driver → settlement journey with event sequence and balanced ledger.
-- Idempotent booking and payment; declined card and retry; expired quote.
-- Dispatch: unverified/undersized/distant/unlicensed drivers excluded; late driver gets waiting job; **two drivers accept, one wins**; busy driver blocked; decline → re-dispatch; release → re-dispatch.
-- Security: wrong code counted and locked after 5; cross-customer access hidden; role escalation refused; logout revokes; 401/403/400/409 over HTTP.
-- Money: cancellation voids hold with no ledger entry; partial and full refunds with reversing entries; over-refund refused; payouts zero the payable and are not repeated.
-- Database: ledger UPDATE blocked by trigger; duplicate ledger source rejected; transaction rollback.
+The browser runs fail on any console error or sideways scrolling. Both need Playwright and Chromium on the machine.
 
-## Not yet covered
-Accessibility automation (axe), visual regression, load tests on dispatch, concurrency against Postgres, failure injection on payment capture, mobile devices, the web app in HTTP mode against a running API.
+## Covered
+- Money: integer pence, totals, access charges, extra items across two authorisations, partial and full refunds, balanced ledger, payouts, rate card versions, old quotes left alone.
+- Jobs: every allowed move, wrong actor, skipped states, failed pickup and delivery, reschedule, dispute window.
+- Dispatch: who is eligible, two drivers accepting at once, offer expiry and renewal, document expiry, manual assignment never past a safety check.
+- Privacy and access: other people's jobs hidden, contact details hidden until accepted, organisations kept apart, team roles, suspended accounts, closing an account, API key limits.
+- Input: sentences, unknown places, prohibited goods, clock change, CSV errors, duplicate references.
+- Webhooks: signature, retry, private addresses refused.
+
+## Not covered
+Load, Postgres, real phones, screen readers, visual regression, older browsers, and continuous integration (no pipeline yet).
 
 ## Rules
-Never skip or delete a failing test to get green. Re-run only failing tests while fixing; full suite before merge.
+Never skip or delete a failing test to get green. Re-run only what failed while fixing, then the full set before merging.

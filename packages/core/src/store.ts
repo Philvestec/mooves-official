@@ -9,6 +9,7 @@ export interface Store {
   list<T extends TableName>(table: T, where?: (row: Tables[T]) => boolean): Tables[T][];
   insert<T extends TableName>(table: T, row: Tables[T]): void;
   update<T extends TableName>(table: T, row: Tables[T]): void;
+  remove<T extends TableName>(table: T, id: string): void;
   /** Runs fn atomically: every write inside commits together or not at all. */
   transaction<R>(fn: () => R): R;
 }

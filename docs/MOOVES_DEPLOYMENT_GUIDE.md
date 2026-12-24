@@ -25,4 +25,4 @@ pnpm dev:web                              # web in browser-sandbox mode (no API)
 Hosting provider, Postgres provider, CI pipeline, monitoring/alerting, backups. See D-003 in the decision register. Nothing has been deployed.
 
 ## Preview
-The browser-sandbox build is published as a private claude.ai artifact for review (link in the PR description). It is not a production deployment.
+The browser-sandbox build is kept as a private claude.ai artifact for review (link in the PR description). It is not a production deployment.

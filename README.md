@@ -1,23 +1,25 @@
 # Mooves
 
-One platform to move anything: deliveries, removals, marketplace collections and waste, verified, priced, assigned, tracked and settled.
-
-This repository holds the first working vertical slice:
+Make a move at the palm of your hands. One place to send, move, store or clear anything: priced up front, carried by checked drivers, paid for when it arrives.
 
 | Package | What it is |
 |---|---|
-| `packages/core` | Shared domain engines: catalogue, pricing, job lifecycle, dispatch, ledger, payments port, and the use-case layer every app calls |
-| `apps/api` | Node 22 HTTP API: accounts, sessions, role-scoped operations, SQLite persistence |
-| `apps/web` | React web app: customer booking and tracking, driver app, operations console. Runs against the API, or as a self-contained browser sandbox for previews |
+| `packages/core` | The rules: services, pricing, sentence reader, job lifecycle, dispatch, ledger, marketplace, business, support |
+| `apps/api` | Node 22 HTTP API: accounts, sessions, role-checked operations, API keys, webhooks, SQLite |
+| `apps/web` | Website plus customer, driver, business and operations apps. Runs on the API, or on its own in the browser as a preview |
 
-## Quick start
+## Start
 ```
 pnpm install
-pnpm test          # 32 tests across core, api and web
-pnpm dev:web       # sandbox preview at http://localhost:5173
+pnpm test          # core, API and web
+pnpm dev:web       # preview at http://localhost:5173
 pnpm dev:api       # API at http://localhost:8787
 ```
+Browser journeys: `pnpm --filter @mooves/web e2e` and `e2e:server`.
 
-Start with [`docs/MOOVES_TECHNICAL_AUDIT.md`](docs/MOOVES_TECHNICAL_AUDIT.md), then the implementation register and decision register in `docs/`.
+## Read next
+- [Market research](docs/MOOVES_MARKET_RESEARCH.md) and [design system](docs/MOOVES_DESIGN_SYSTEM.md)
+- [Journeys](docs/MOOVES_USER_JOURNEYS.md), [status](docs/MOOVES_IMPLEMENTATION_REGISTER.md), [known issues](docs/MOOVES_KNOWN_ISSUES.md)
+- [Decisions waiting on the founder](docs/MOOVES_DECISION_REGISTER.md)
 
-Payments run in sandbox mode: no money moves until a payment processor is connected.
+Not production ready: payments are a sandbox and no money moves.

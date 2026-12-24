@@ -121,3 +121,44 @@ describe('HTTP API', () => {
     db.close();
   });
 });
+
+describe('business API and webhooks', () => {
+  it('lets an API key book and track but not change settings, and stops when revoked', async () => {
+    const biz = (await post('/v1/auth/register', { email: 'bea@biz.test', name: 'Bea B', role: 'business', password: 'long enough pass' })).body.token as string;
+    expect((await op('createBusiness', biz, 'business', { name: 'Bea Ltd', billingEmail: 'bea@biz.test', placeId: 'bank', operates: false })).status).toBe(200);
+    const key = (await op('createApiKey', biz, 'business', { label: 'Shop' })).body.data;
+    const quote = await op('createQuote', key.secret, '', { serviceId: 'parcel', pickupPlaceId: 'soho', dropoffPlaceId: 'bank', items: [{ description: 'Box', size: 'small', quantity: 1 }], collectionAt: new Date(Date.now() + 3600_000).toISOString() });
+    expect(quote.status).toBe(200);
+    expect((await op('createApiKey', key.secret, '', { label: 'Sneaky' })).status).toBe(403);
+    await op('revokeApiKey', biz, 'business', { id: key.id });
+    expect((await op('listMyJobs', key.secret, '')).status).toBe(401);
+  });
+
+  it('delivers signed events, retries failures and refuses private addresses', async () => {
+    const { createWebhookWorker, isPrivateAddress } = await import('../src/webhooks');
+    for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.0.1', '::1', 'fd00::1', '::ffff:10.0.0.1']) expect(isPrivateAddress(ip)).toBe(true);
+    expect(isPrivateAddress('93.184.216.34')).toBe(false);
+
+    const store = createSqliteStore(openDatabase(join(dir, 'hooks.sqlite')));
+    store.insert('webhooks', { id: 'w1', businessId: 'b1', url: 'https://hooks.example/x', secret: 's', createdAt: '' });
+    store.insert('webhookDeliveries', { id: 'd1', webhookId: 'w1', businessId: 'b1', event: 'job.updated', payload: '{}', signature: 'sha256=abc', state: 'queued', attempts: 0, nextAttemptAt: '', createdAt: '' });
+    let clock = Date.now();
+    let status = 500;
+    let address = '93.184.216.34';
+    const seen: RequestInit[] = [];
+    const worker = createWebhookWorker(store, { resolve: async () => [address], fetch: (async (_u: unknown, init: RequestInit) => (seen.push(init), new Response(null, { status }))) as typeof fetch }, () => new Date(clock));
+    await worker.runOnce();
+    expect(store.get('webhookDeliveries', 'd1')).toMatchObject({ state: 'queued', attempts: 1, lastResult: 'HTTP 500' });
+    expect(await worker.runOnce()).toBe(0);
+    clock += 61_000;
+    address = '127.0.0.1';
+    await worker.runOnce();
+    expect(seen).toHaveLength(1);
+    clock += 6 * 60_000;
+    address = '93.184.216.34';
+    status = 200;
+    await worker.runOnce();
+    expect(store.get('webhookDeliveries', 'd1')!.state).toBe('delivered');
+    expect((seen[1]!.headers as Record<string, string>)['x-mooves-signature']).toBe('sha256=abc');
+  });
+});

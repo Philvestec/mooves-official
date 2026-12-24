@@ -1,28 +1,29 @@
 # Mooves user journeys (as built)
 
-## Customer: book → pay → track → review
-1. **Book tab.** Choose a live service. Pick pickup and drop-off (type or tap the map). Set time, speed, items (size presets with examples), stairs, insurance.
-2. **Get instant price.** Itemised quote: vehicle, distance, labour, surcharges, VAT, total; held 30 minutes.
-3. **Confirm booking** → job `CUSTOMER_CONFIRMED`.
-4. **Authorise card.** Sandbox: 4242… succeeds, 4000…0002 declines (job → `PAYMENT_FAILED`, retry allowed).
-5. **My Mooves.** Collection and delivery codes, driver card once assigned (name, vehicle, reg, rating, verified), payment state, live timeline, schematic map with driver position at stops.
-6. **Cancel** free until the driver sets off (hold voided).
-7. **Completed** → receipt, evidence list, 1–5 star review.
+Every line below is walked in a real browser by `apps/web/e2e/journey.mjs`, at 390 px and 1360 px, against the sandbox. `e2e/server.mjs` walks the core job again with three people signed in separately against the real API and database.
 
-## Driver: onboard → verify → earn
-1. Register as driver → onboarding form: licence number, vehicle class + registration, documents (licence, right to work, insurance required; goods-in-transit and waste carrier optional).
-2. `pending_review` until operations approve.
-3. Approved → choose location → **Go online**. Waiting jobs are dispatched immediately.
-4. Offer card shows earnings first, distance to pickup, job distance, vehicle, items. Accept or decline.
-5. Active job: Start driving → Arrived → enter collection code + capture required evidence → Start delivery → Arrived → delivery code + evidence → payment captured, ledger posted, job closed.
-6. Report a problem: failed pickup / failed delivery / release job (re-dispatched to others).
-7. Earnings tab: payable balance (from the ledger), lifetime earnings, payouts, history.
+## Customer
+1. **Type a sentence.** "Sofa and 2 boxes from Camden to Brixton tomorrow at 10am, 2nd floor no lift" fills in service, items, places, time, floor and lift, and shows what it understood. Whatever is missing becomes the first step. Things we cannot carry are refused with a reason.
+2. **Or tap a service.** Four steps: what, where, when, check and pay. Drafts are kept.
+3. **Pay.** One total with VAT, itemised, with the load drawn in the van. A declined card can be swapped without starting again.
+4. **Follow.** Finding a driver, on the way, codes, messages, arrival.
+5. **Extra items.** The driver asks, the rate card prices it, nothing changes until the customer says yes.
+6. **Change plans.** New time at the same rate, or cancel free until the driver sets off.
+7. **After.** Receipt, rating, report a problem within 14 days, talk to support, get a refund.
+8. **Offers.** For storage, freight and tasks: describe it, compare all-in prices, choose, pay. Stored items can be sent for later.
+9. **Account.** Addresses, cards, payments, notifications, appearance, close account.
+
+## Driver
+Apply (vehicle, licence, documents with expiry dates) → checked by a person → go online → offer with pay after fees, load, stairs and a 90 second clock → slide to accept → set off → arrive → photos, code → drive → code → paid. Also: extra items, report a problem at either end, give a job back, plan several jobs, quote for work, log costs, see earnings by day, week and month.
+
+## Business
+Set up a company → invite a team with roles → add vehicles and storage sites → upload up to 100 jobs by CSV, see every price before booking → repeat a job on a schedule → quote for marketplace work → give it to your own driver → take items into storage and send them back → billing and analytics → API keys and webhooks.
 
 ## Operations
-1. Overview tiles: live jobs, awaiting driver, exceptions, drivers to verify, drivers online, captured gross, commission, ledger balanced.
-2. Driver verification queue with documents; approve/reject with a note (audited).
-3. Jobs & dispatch: table, lifecycle timeline, money, per-driver eligibility reasons, refund, cancel.
-4. Ledger & payouts: trial balance, journal, run payouts.
-5. Audit log of every consequential action.
+Command (what needs a person) · jobs (assign with a reason, recover a failed pickup, refund, cancel) · support and disputes · driver checks · people (pause and restore) · marketplace · finance (balanced ledger, payouts) · pricing (versioned) · services (pause) · analytics · audit · system health.
 
-The automated browser test `apps/web/e2e/journey.mjs` walks all three journeys end to end.
+## Website
+Welcome with a live price example, services, how it works, drive, business, help, draft terms, draft privacy.
+
+## Not possible yet
+Multi-stop trips, live GPS, real addresses, password reset by email, business accounts posting offer-based requests, documents viewed as images.

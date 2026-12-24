@@ -1,7 +1,7 @@
 # Mooves database architecture
 
-## Today (v0.1): SQLite, document per row
-`apps/api/src/sqliteStore.ts`, migration `1 documents_and_auth`.
+## Today (v0.2): SQLite, document per row
+`apps/api/src/sqliteStore.ts`, migrations `1 documents_and_auth` and `2 accounts_support_marketplace_business`. Migration 2 only adds tables, so a v0.1 file upgrades in place.
 
 | Table | Holds | Integrity |
 |---|---|---|
@@ -10,6 +10,12 @@
 | quotes, jobs, jobEvents, payments, payouts, locations, idempotency | aggregates | `jobs_state_ix`, `job_events_job_ix` |
 | journal | JournalEntry | unique `($.source, $.sourceId)`; **triggers block UPDATE/DELETE** |
 | audit | AuditRecord | **triggers block UPDATE/DELETE** |
+| addresses, paymentMethods, notifications, expenses | account data | `notifications_user_ix` |
+| messages, tickets, requests, providerOffers, storedItems | support and marketplace | `messages_job_ix` |
+| businesses, members, fleet, storageSites | organisations | unique member per business and email |
+| apiKeys, webhooks, webhookDeliveries | integrations | unique key hash, `deliveries_due_ix` |
+| serviceSettings | which services are paused | — |
+| pricingVersions | rate cards | unique version, **triggers block UPDATE/DELETE** |
 | credentials | scrypt hash per user | PK user_id |
 | sessions | SHA-256 of bearer token, expiry, revocation | PK token_hash |
 | schema_migrations | applied migrations | — |

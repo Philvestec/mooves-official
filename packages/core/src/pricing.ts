@@ -14,6 +14,13 @@ export type PricingInput = {
   insurance: boolean;
   /** Local hour (0-23) of the requested collection; drives the out-of-hours surcharge. */
   collectionHour: number;
+  /** Metres from the nearest legal parking to the door, both ends added together. */
+  carryMetres?: number;
+  packing?: boolean;
+  /** Number of items to take apart and rebuild. */
+  dismantling?: number;
+  /** Customer-requested crew size; never reduces the crew below what the load needs. */
+  crew?: number;
 };
 
 export type PriceLine = { code: string; label: string; amount: Pence };
@@ -33,6 +40,8 @@ export type PriceBreakdown = {
   driverEarnings: Pence;
   platformFee: Pence;
   insurancePremium: Pence;
+  /** Version of the rate card used. Historic quotes keep the version they were priced on. */
+  rulesVersion?: number;
 };
 
 export const PRICING_RULES = {
@@ -48,7 +57,13 @@ export const PRICING_RULES = {
   insuranceBasisPoints: 600,
   insuranceMinimum: 250,
   outOfHours: { startHour: 20, endHour: 7 },
-} as const;
+  /** First metres of carry are free, then charged per 10 m per person. */
+  freeCarryMetres: 20,
+  carryPer10m: 150,
+  packingPerM3: 1400,
+  dismantlingPerItem: 1200,
+};
+export type PricingRules = typeof PRICING_RULES;
 
 export const sizeLoad = (items: QuoteItem[]) => {
   let m3 = 0;
@@ -69,9 +84,9 @@ export const recommendVehicle = (service: ServiceDefinition, load: { m3: number;
   return fit.id;
 };
 
-const isOutOfHours = (hour: number) => hour >= PRICING_RULES.outOfHours.startHour || hour < PRICING_RULES.outOfHours.endHour;
+const isOutOfHours = (hour: number, r: PricingRules) => hour >= r.outOfHours.startHour || hour < r.outOfHours.endHour;
 
-export const priceJob = (input: PricingInput): PriceBreakdown => {
+export const priceJob = (input: PricingInput, rules: PricingRules = PRICING_RULES, rulesVersion = 1): PriceBreakdown => {
   const { service, route, items } = input;
   if (service.availability !== 'live') throw new DomainError('UNAVAILABLE', `${service.name} is not bookable yet.`);
   if (items.length === 0) throw new DomainError('VALIDATION', 'Add at least one item.');
@@ -79,33 +94,48 @@ export const priceJob = (input: PricingInput): PriceBreakdown => {
   const load = sizeLoad(items);
   const vehicle = recommendVehicle(service, load);
   const spec = VEHICLES[vehicleRank(vehicle)]!;
-  const helpers = Math.max(service.defaultHelpers, load.kg > 80 ? 2 : service.defaultHelpers);
-  const labourMin = helpers === 0 ? 0 : Math.max(service.minLabourMin, Math.ceil(load.m3 * PRICING_RULES.handlingMinPerM3));
+  const helpers = Math.max(service.defaultHelpers, load.kg > 80 && service.defaultHelpers > 0 ? 2 : 0, input.crew ?? 0);
+  const labourMin = helpers === 0 ? 0 : Math.max(service.minLabourMin, Math.ceil(load.m3 * rules.handlingMinPerM3));
 
   const lines: PriceLine[] = [];
   const add = (code: string, label: string, amount: Pence) => amount !== 0 && lines.push({ code, label, amount: roundPence(amount) });
 
-  add('base', `${service.name} base fare`, service.baseFee);
-  add('distance', `Distance ${route.distanceKm} km · ${spec.label}`, service.perKm * route.distanceKm * spec.rateMultiplier);
-  add('labour', `Loading ${labourMin} min × ${helpers} helper${helpers === 1 ? '' : 's'}`, service.labourPerMin * labourMin * helpers);
-  add('stairs', `Stairs: ${input.stairsFlights} flight${input.stairsFlights === 1 ? '' : 's'}`, PRICING_RULES.stairsPerFlightPerHelper * input.stairsFlights * Math.max(1, helpers));
+  add('base', `${service.name}`, service.baseFee);
+  add('distance', `${route.distanceKm} km by ${spec.label.toLowerCase()}`, service.perKm * route.distanceKm * spec.rateMultiplier);
+  add('labour', `Loading: ${helpers} ${helpers === 1 ? 'person' : 'people'}, ${labourMin} min`, service.labourPerMin * labourMin * helpers);
+  add('stairs', `Stairs: ${input.stairsFlights} flight${input.stairsFlights === 1 ? '' : 's'}`, rules.stairsPerFlightPerHelper * input.stairsFlights * Math.max(1, helpers));
   const fragileCount = items.filter((i) => i.fragile).reduce((n, i) => n + i.quantity, 0);
-  add('fragile', `Fragile handling × ${fragileCount}`, PRICING_RULES.fragilePerItem * fragileCount);
+  add('fragile', `Fragile handling × ${fragileCount}`, rules.fragilePerItem * fragileCount);
+
+  const carry = Math.max(0, (input.carryMetres ?? 0) - rules.freeCarryMetres);
+  add('carry', `Long carry: ${input.carryMetres ?? 0} m from parking`, Math.ceil(carry / 10) * rules.carryPer10m * Math.max(1, helpers));
+  if (input.packing) add('packing', 'Packing service and materials', Math.max(1, load.m3) * rules.packingPerM3);
+  add('dismantling', `Take apart and rebuild: ${input.dismantling ?? 0}`, (input.dismantling ?? 0) * rules.dismantlingPerItem);
 
   const jobFeeBeforeSurcharges = lines.reduce((s, l) => s + l.amount, 0);
-  if (input.urgency === 'priority') add('priority', 'Priority dispatch', percentOf(jobFeeBeforeSurcharges, PRICING_RULES.priorityBasisPoints));
-  if (isOutOfHours(input.collectionHour)) add('out_of_hours', 'Out-of-hours collection', percentOf(jobFeeBeforeSurcharges, PRICING_RULES.outOfHoursBasisPoints));
+  if (input.urgency === 'priority') add('priority', 'Priority dispatch', percentOf(jobFeeBeforeSurcharges, rules.priorityBasisPoints));
+  if (isOutOfHours(input.collectionHour, rules)) add('out_of_hours', 'Out-of-hours collection', percentOf(jobFeeBeforeSurcharges, rules.outOfHoursBasisPoints));
 
   const jobFee = lines.reduce((s, l) => s + l.amount, 0);
-  const insurancePremium = input.insurance ? Math.max(PRICING_RULES.insuranceMinimum, percentOf(jobFee, PRICING_RULES.insuranceBasisPoints)) : 0;
+  const insurancePremium = input.insurance ? Math.max(rules.insuranceMinimum, percentOf(jobFee, rules.insuranceBasisPoints)) : 0;
   add('insurance', 'Goods-in-transit cover', insurancePremium);
 
   const subtotal = jobFee + insurancePremium;
-  const vat = percentOf(subtotal, PRICING_RULES.vatBasisPoints);
-  const platformFee = percentOf(jobFee, PRICING_RULES.platformFeeBasisPoints);
+  const vat = percentOf(subtotal, rules.vatBasisPoints);
+  const platformFee = percentOf(jobFee, rules.platformFeeBasisPoints);
   return {
     vehicle, loadM3: load.m3, loadKg: load.kg, helpers, labourMin, lines,
     subtotal, vat, total: subtotal + vat,
-    driverEarnings: jobFee - platformFee, platformFee, insurancePremium,
+    driverEarnings: jobFee - platformFee, platformFee, insurancePremium, rulesVersion,
+  };
+};
+
+/** Turns a provider's agreed all-in price into the same breakdown the rate card produces. */
+export const priceFromOffer = (total: Pence, label: string, vehicle: VehicleClass, load: { m3: number; kg: number }, rules: PricingRules = PRICING_RULES): PriceBreakdown => {
+  const subtotal = roundPence(total / (1 + rules.vatBasisPoints / 10_000));
+  const platformFee = percentOf(subtotal, rules.platformFeeBasisPoints);
+  return {
+    vehicle, loadM3: load.m3, loadKg: load.kg, helpers: 0, labourMin: 0, lines: [{ code: 'offer', label, amount: subtotal }],
+    subtotal, vat: total - subtotal, total, driverEarnings: subtotal - platformFee, platformFee, insurancePremium: 0,
   };
 };

@@ -1,18 +1,24 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { createPlatform, createSandboxProcessor, DomainError, httpStatusFor, isOperationName, runOperation, schemas, type Platform, type Role } from '@mooves/core';
+import { createPlatform, createSandboxProcessor, DomainError, httpStatusFor, isOperationName, runOperation, schemas, sha256Hex, type OperationName, type Platform, type Role } from '@mooves/core';
 import { z } from 'zod';
 import { createAuth, createRateLimiter } from './auth';
 import { createSqliteStore, openDatabase } from './sqliteStore';
+import { createWebhookWorker, type Resolve } from './webhooks';
 
 export type ApiConfig = {
   databaseFile: string;
   /** Comma-separated list of allowed browser origins. */
   corsOrigins: string[];
   bootstrapAdmin?: { email: string; name: string; password: string };
+  /** Overridable for tests; production uses DNS plus a private-address check. */
+  webhookTransport?: { fetch: typeof fetch; resolve: Resolve };
   log?: (entry: Record<string, unknown>) => void;
 };
 
-const MAX_BODY_BYTES = 64 * 1024;
+/** Large enough for four resized photos or a 100-row CSV. */
+const MAX_BODY_BYTES = 640 * 1024;
+/** Booking and tracking only: a leaked key cannot change the team, cards or settings. */
+const API_KEY_OPERATIONS: OperationName[] = ['getEstimate', 'createQuote', 'confirmBooking', 'authorisePayment', 'cancelJob', 'rescheduleJob', 'listMyJobs', 'getJob', 'previewBulk', 'bookBulk'];
 const passwordSchema = z.string().min(10, 'Use at least 10 characters for your password.').max(200);
 
 const readJson = (req: IncomingMessage): Promise<unknown> =>
@@ -37,7 +43,7 @@ const readJson = (req: IncomingMessage): Promise<unknown> =>
     req.on('error', reject);
   });
 
-export const createApi = (config: ApiConfig): { server: Server; platform: Platform; close: () => void } => {
+export const createApi = (config: ApiConfig): { server: Server; platform: Platform; webhooks: ReturnType<typeof createWebhookWorker>; close: () => void } => {
   const db = openDatabase(config.databaseFile);
   const store = createSqliteStore(db);
   // Live payments require a processor adapter + credentials; until then the API runs in sandbox mode.
@@ -113,13 +119,24 @@ export const createApi = (config: ApiConfig): { server: Server; platform: Platfo
       const name = opMatch[1]!;
       if (!isOperationName(name)) throw new DomainError('NOT_FOUND', 'Unknown operation.');
       const token = bearer(req);
+      if (token?.startsWith('mk_')) {
+        const key = store.list('apiKeys', (k) => k.hash === sha256Hex(token) && !k.revokedAt)[0];
+        if (!key) throw new DomainError('UNAUTHENTICATED', 'This API key is not valid.');
+        if (!API_KEY_OPERATIONS.includes(name)) throw new DomainError('FORBIDDEN', `API keys cannot call ${name}.`);
+        const limit = opsLimiter(`${key.id}:ops`);
+        if (!limit.ok) return send(res, 429, { error: { code: 'RATE_LIMITED', message: 'Too many requests.' } }, { 'retry-after': String(limit.retryAfterSec) });
+        store.update('apiKeys', { ...key, lastUsedAt: new Date().toISOString() });
+        // A key acts as the person who made it, so removing them from the team also stops the key.
+        const result = runOperation(platform, { userId: key.createdBy, role: 'business' }, name, (await readJson(req)) as never);
+        return send(res, 200, { data: result ?? null });
+      }
       const session = token ? auth.resolveSession(token) : undefined;
       if (!session) throw new DomainError('UNAUTHENTICATED', 'Sign in to continue.');
       if ('expired' in session) throw new DomainError('UNAUTHENTICATED', 'Your session has expired. Sign in again.', { expired: true });
       const limit = opsLimiter(`${session.userId}:ops`);
       if (!limit.ok) return send(res, 429, { error: { code: 'RATE_LIMITED', message: 'Too many requests.' } }, { 'retry-after': String(limit.retryAfterSec) });
       const role = String(req.headers['x-mooves-role'] ?? '') as Role;
-      if (!['customer', 'driver', 'admin'].includes(role)) throw new DomainError('VALIDATION', 'Send the X-Mooves-Role header.');
+      if (!['customer', 'driver', 'admin', 'business'].includes(role)) throw new DomainError('VALIDATION', 'Send the X-Mooves-Role header.');
       const input = await readJson(req);
       const result = runOperation(platform, { userId: session.userId, role }, name, input as never);
       return send(res, 200, { data: result ?? null });
@@ -139,7 +156,16 @@ export const createApi = (config: ApiConfig): { server: Server; platform: Platfo
       .finally(() => log({ level: 'info', method: req.method, path: req.url?.split('?')[0], status: res.statusCode, ms: Date.now() - started }));
   });
 
-  return { server, platform, close: () => { server.close(); db.close(); } };
+  const webhooks = createWebhookWorker(store, config.webhookTransport);
+  let sending = false;
+  const timer = setInterval(() => {
+    if (sending) return;
+    sending = true;
+    webhooks.runOnce().catch((err: unknown) => log({ level: 'error', msg: 'webhook worker', error: String(err) })).finally(() => (sending = false));
+  }, 10_000);
+  timer.unref();
+
+  return { server, platform, webhooks, close: () => { clearInterval(timer); server.close(); db.close(); } };
 };
 
 export { schemas };

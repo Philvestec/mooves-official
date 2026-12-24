@@ -7,8 +7,12 @@ import type { Pence } from './money';
  */
 export type AuthoriseResult = { ok: true; reference: string; processingFee: Pence } | { ok: false; reason: string };
 
+export type TokenisedCard = { ok: true; token: string; brand: string; last4: string } | { ok: false; reason: string };
+
 export interface PaymentProcessor {
   readonly mode: 'sandbox' | 'live';
+  /** Exchanges card details for a reusable token. Card numbers are never stored by Mooves. */
+  tokenise(cardNumber: string): TokenisedCard;
   authorise(input: { amount: Pence; paymentMethod: string; idempotencyKey: string }): AuthoriseResult;
   capture(reference: string, amount: Pence): { ok: true } | { ok: false; reason: string };
   voidAuthorisation(reference: string): { ok: true };
@@ -26,13 +30,21 @@ export const createSandboxProcessor = (): PaymentProcessor => {
   let seq = 0;
   return {
     mode: 'sandbox',
+    tokenise(cardNumber) {
+      const digits = cardNumber.replace(/\s+/g, '');
+      if (digits === SANDBOX_CARDS.success) return { ok: true, token: 'sandbox_tok_ok', brand: 'Visa', last4: '4242' };
+      if (digits === SANDBOX_CARDS.declined) return { ok: true, token: 'sandbox_tok_declined', brand: 'Visa', last4: '0002' };
+      return { ok: false, reason: 'Only sandbox test cards work here. Never enter a real card.' };
+    },
     authorise({ amount, paymentMethod, idempotencyKey }) {
       const prior = byKey.get(idempotencyKey);
       if (prior) return prior;
       const digits = paymentMethod.replace(/\s+/g, '');
+      const declined = digits === SANDBOX_CARDS.declined || digits === 'sandbox_tok_declined';
+      const accepted = digits === SANDBOX_CARDS.success || digits === 'sandbox_tok_ok';
       const result: AuthoriseResult =
-        digits === SANDBOX_CARDS.declined || !/^\d{16}$/.test(digits)
-          ? { ok: false, reason: digits === SANDBOX_CARDS.declined ? 'Card declined by issuer (sandbox test card).' : 'Enter a 16-digit card number.' }
+        !accepted
+          ? { ok: false, reason: declined ? 'Card declined by issuer (sandbox test card).' : 'Only sandbox test cards work here. Never enter a real card.' }
           : { ok: true, reference: `sandbox_auth_${Date.now().toString(36)}_${++seq}`, processingFee: Math.round(amount * 0.015) + 20 };
       byKey.set(idempotencyKey, result);
       return result;
