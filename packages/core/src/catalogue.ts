@@ -38,8 +38,8 @@ export type ServiceDefinition = {
   id: ServiceId;
   name: string;
   summary: string;
-  /** Only `live` services can be quoted and booked. */
-  availability: 'live' | 'planned';
+  /** `live`: instant price and booking. `quote`: customer posts a request, verified providers send prices. */
+  availability: 'live' | 'quote' | 'planned';
   baseFee: Pence;
   perKm: Pence;
   /** Labour per helper per minute on site (loading/unloading). */
@@ -89,10 +89,27 @@ export const SERVICES: ServiceDefinition[] = [
     minVehicle: 'small_van', requiredEvidence: ['pickup_photo', 'waste_transfer_note'],
     complianceNote: 'Drivers must hold a waste carrier registration. A waste transfer note is issued for every job.',
   },
-  { id: 'storage', name: 'Storage', summary: 'Collection, inventory and retrieval.', availability: 'planned', baseFee: 0, perKm: 0, labourPerMin: 0, minLabourMin: 0, defaultHelpers: 0, minVehicle: 'small_van', requiredEvidence: [] },
-  { id: 'freight', name: 'Shipping & freight', summary: 'Pallets and multi-leg consignments.', availability: 'planned', baseFee: 0, perKm: 0, labourPerMin: 0, minLabourMin: 0, defaultHelpers: 0, minVehicle: 'truck_7_5t', requiredEvidence: [] },
-  { id: 'task', name: 'Tasks & local jobs', summary: 'Assembly, errands and help around the home.', availability: 'planned', baseFee: 0, perKm: 0, labourPerMin: 0, minLabourMin: 0, defaultHelpers: 0, minVehicle: 'car', requiredEvidence: [] },
-  { id: 'recycling_donation', name: 'Recycling & donation', summary: 'E-waste, metals and charity drop-offs.', availability: 'planned', baseFee: 0, perKm: 0, labourPerMin: 0, minLabourMin: 0, defaultHelpers: 0, minVehicle: 'small_van', requiredEvidence: [] },
+  {
+    id: 'recycling_donation', name: 'Recycle or donate', summary: 'Good things to a charity, the rest to recycling.',
+    availability: 'live', baseFee: 1900, perKm: 140, labourPerMin: 40, minLabourMin: 15, defaultHelpers: 1,
+    minVehicle: 'small_van', requiredEvidence: ['pickup_photo', 'delivery_photo'],
+    complianceNote: 'Tell the charity or recycling point to expect the drop-off. Mooves records the handover with a photo.',
+  },
+  {
+    id: 'storage', name: 'Storage', summary: 'Collected, listed item by item, returned when you ask.',
+    availability: 'quote', baseFee: 0, perKm: 0, labourPerMin: 0, minLabourMin: 0, defaultHelpers: 1,
+    minVehicle: 'small_van', requiredEvidence: ['pickup_photo', 'item_condition'],
+  },
+  {
+    id: 'freight', name: 'Freight & pallets', summary: 'Pallets and heavy loads, priced by verified operators.',
+    availability: 'quote', baseFee: 0, perKm: 0, labourPerMin: 0, minLabourMin: 0, defaultHelpers: 0,
+    minVehicle: 'luton_van', requiredEvidence: ['pickup_photo', 'delivery_photo'],
+  },
+  {
+    id: 'task', name: 'Tasks', summary: 'Assembly, mounting, lifting and errands.',
+    availability: 'quote', baseFee: 0, perKm: 0, labourPerMin: 0, minLabourMin: 0, defaultHelpers: 0,
+    minVehicle: 'bike', requiredEvidence: ['delivery_photo'],
+  },
 ];
 
 export const serviceById = (id: string): ServiceDefinition | undefined => SERVICES.find((s) => s.id === id);

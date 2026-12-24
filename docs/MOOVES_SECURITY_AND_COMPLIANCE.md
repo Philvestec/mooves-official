@@ -11,8 +11,15 @@
 - **Headers:** `no-store`, `nosniff`; CORS allow-list from `MOOVES_CORS_ORIGINS`.
 - **Secrets:** none in the repository; `.env*` ignored; `.env.example` has no values.
 
+- **Teams:** every business call checks membership and permission, and organisations cannot see each other's jobs.
+- **API keys:** shown once, stored as SHA-256, limited to booking and tracking, stop working when revoked or when the person who made them leaves the team.
+- **Webhooks:** HMAC-SHA256 signature (`x-mooves-signature`), no redirects, 8 s limit, private addresses refused, six attempts.
+- **Cards:** only a token and last four digits are kept, and real card numbers are refused in the sandbox.
+- **Contact details** are hidden from drivers until they accept.
+- **Closing an account** removes personal data and access, and keeps the financial records.
+
 ## Gaps before launch
-Private document storage with signed URLs; malware scanning of uploads; MFA for admins; session listing/revocation UI; CSRF is not relevant to bearer tokens but cookie sessions would need it; dependency scanning in CI; backups and restore drills; security headers for the web host (CSP); penetration test.
+Email verification (invitations rely on it); webhook DNS rebinding; Private document storage with signed URLs; malware scanning of uploads; MFA for admins; session listing/revocation UI; CSRF is not relevant to bearer tokens but cookie sessions would need it; dependency scanning in CI; backups and restore drills; security headers for the web host (CSP); penetration test.
 
 ## Compliance questions that need specialist review (UK launch)
 | Area | Question |
@@ -22,6 +29,6 @@ Private document storage with signed URLs; malware scanning of uploads; MFA for 
 | Right to work | Home Office-compliant checks (IDSP) rather than self-uploaded files. |
 | Payments | Marketplace model with Stripe Connect (or similar): who is merchant of record, VAT on the platform fee vs the job (the current VAT on full subtotal is a placeholder), safeguarding of funds held before payout. |
 | Insurance | Hire-and-reward and goods-in-transit cover requirements per vehicle class; whether Mooves' optional cover is an insurance distribution activity (FCA). |
-| Waste | Waste carrier registration checks with the Environment Agency; waste transfer notes retained 2 years; licensed disposal sites. |
+| Waste | Waste carrier registration checks with the Environment Agency; waste transfer notes retained 2 years; permits replace registration in England from 22 July 2027 (see market research); licensed disposal sites. |
 | Consumer law | Cancellation rights, price transparency (CMA drip-pricing rules), complaints handling. |
 | Vehicles | Operator licence needs for goods vehicles over 3.5 t (7.5 t trucks). |

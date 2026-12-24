@@ -10,7 +10,7 @@ export const JOB_STATES = [
 ] as const;
 export type JobState = (typeof JOB_STATES)[number];
 
-export type ActorRole = 'customer' | 'driver' | 'admin' | 'system';
+export type ActorRole = 'customer' | 'driver' | 'admin' | 'business' | 'system';
 
 type Transition = { to: JobState; by: ActorRole[] };
 
@@ -27,19 +27,19 @@ const BASE_TRANSITIONS: Record<JobState, Transition[]> = {
   ],
   PAYMENT_FAILED: [{ to: 'PAYMENT_AUTHORISED', by: ['system'] }, { to: 'CANCELLED', by: ['customer', 'admin', 'system'] }],
   PAYMENT_AUTHORISED: [{ to: 'SEARCHING', by: ['system'] }, { to: 'CANCELLED', by: ['customer', 'admin'] }],
-  SEARCHING: [{ to: 'OFFERED', by: ['system'] }, { to: 'CANCELLED', by: ['customer', 'admin'] }],
+  SEARCHING: [{ to: 'OFFERED', by: ['system'] }, { to: 'ASSIGNED', by: ['admin', 'business', 'system'] }, { to: 'CANCELLED', by: ['customer', 'admin'] }],
   OFFERED: [
-    { to: 'ASSIGNED', by: ['driver', 'admin'] }, { to: 'SEARCHING', by: ['system'] },
+    { to: 'ASSIGNED', by: ['driver', 'admin'] }, { to: 'SEARCHING', by: ['system', 'admin'] },
     { to: 'CANCELLED', by: ['customer', 'admin'] },
   ],
   ASSIGNED: [
-    { to: 'DRIVER_EN_ROUTE', by: ['driver'] }, { to: 'REASSIGNMENT_REQUIRED', by: ['driver', 'admin'] },
+    { to: 'DRIVER_EN_ROUTE', by: ['driver'] }, { to: 'REASSIGNMENT_REQUIRED', by: ['driver', 'admin', 'system'] },
     { to: 'CANCELLED', by: ['customer', 'admin'] },
   ],
   REASSIGNMENT_REQUIRED: [{ to: 'SEARCHING', by: ['system', 'admin'] }, { to: 'CANCELLED', by: ['admin'] }],
   DRIVER_EN_ROUTE: [{ to: 'ARRIVED', by: ['driver'] }, { to: 'REASSIGNMENT_REQUIRED', by: ['driver', 'admin'] }, { to: 'CANCELLED', by: ['admin'] }],
   ARRIVED: [{ to: 'PICKED_UP', by: ['driver'] }, { to: 'FAILED_PICKUP', by: ['driver'] }],
-  FAILED_PICKUP: [{ to: 'CANCELLED', by: ['admin', 'system'] }, { to: 'DISPUTED', by: ['customer'] }],
+  FAILED_PICKUP: [{ to: 'CANCELLED', by: ['admin', 'system'] }, { to: 'SEARCHING', by: ['admin'] }, { to: 'DISPUTED', by: ['customer'] }],
   PICKED_UP: [{ to: 'IN_TRANSIT', by: ['driver'] }],
   IN_TRANSIT: [{ to: 'DESTINATION_ARRIVAL', by: ['driver'] }],
   DESTINATION_ARRIVAL: [{ to: 'DELIVERED', by: ['driver'] }, { to: 'FAILED_DELIVERY', by: ['driver'] }],
@@ -57,6 +57,8 @@ export type ServiceWorkflow = {
   /** Who holds the code the driver must enter at collection. */
   pickupVerification: 'customer_pin' | 'seller_code';
   deliveryVerification: 'recipient_pin';
+  /** Work happens at one address: starting work moves straight to the completion step. */
+  singleLocation?: boolean;
 };
 
 export const SERVICE_WORKFLOWS: Record<ServiceId, ServiceWorkflow> = {
@@ -68,20 +70,25 @@ export const SERVICE_WORKFLOWS: Record<ServiceId, ServiceWorkflow> = {
   waste_removal: { pickupVerification: 'customer_pin', deliveryVerification: 'recipient_pin' },
   storage: { pickupVerification: 'customer_pin', deliveryVerification: 'recipient_pin' },
   freight: { pickupVerification: 'customer_pin', deliveryVerification: 'recipient_pin' },
-  task: { pickupVerification: 'customer_pin', deliveryVerification: 'recipient_pin' },
+  task: { pickupVerification: 'customer_pin', deliveryVerification: 'recipient_pin', singleLocation: true },
   recycling_donation: { pickupVerification: 'customer_pin', deliveryVerification: 'recipient_pin' },
 };
 
+/** A business acts on its own bookings with the same rights a customer has on theirs. */
+const permits = (by: ActorRole[], role: ActorRole) => by.includes(role) || (role === 'business' && by.includes('customer'));
+
 export const allowedTransitions = (from: JobState, role: ActorRole): JobState[] =>
-  BASE_TRANSITIONS[from].filter((t) => t.by.includes(role)).map((t) => t.to);
+  BASE_TRANSITIONS[from].filter((t) => permits(t.by, role)).map((t) => t.to);
 
 export const assertTransition = (from: JobState, to: JobState, role: ActorRole): void => {
   const edge = BASE_TRANSITIONS[from].find((t) => t.to === to);
   if (!edge) throw new DomainError('INVALID_TRANSITION', `A job cannot move from ${from} to ${to}.`, { from, to });
-  if (!edge.by.includes(role)) throw new DomainError('FORBIDDEN', `A ${role} cannot move a job from ${from} to ${to}.`, { from, to, role });
+  if (!permits(edge.by, role)) throw new DomainError('FORBIDDEN', `A ${role} cannot move a job from ${from} to ${to}.`, { from, to, role });
 };
 
 export const ACTIVE_DRIVER_STATES: JobState[] = ['ASSIGNED', 'DRIVER_EN_ROUTE', 'ARRIVED', 'PICKED_UP', 'IN_TRANSIT', 'DESTINATION_ARRIVAL'];
+/** The driver is physically working the job. A driver can hold several ASSIGNED jobs but only one of these. */
+export const IN_PROGRESS_STATES: JobState[] = ['DRIVER_EN_ROUTE', 'ARRIVED', 'PICKED_UP', 'IN_TRANSIT', 'DESTINATION_ARRIVAL'];
 export const TERMINAL_STATES: JobState[] = ['CLOSED', 'CANCELLED', 'REFUNDED'];
 /** Customer may cancel without a fee up to and including these states. */
 export const FREE_CANCELLATION_STATES: JobState[] = ['DRAFT', 'QUOTED', 'CUSTOMER_CONFIRMED', 'PAYMENT_FAILED', 'PAYMENT_AUTHORISED', 'SEARCHING', 'OFFERED'];

@@ -1,6 +1,6 @@
 {
   "name": "@mooves/web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,7 @@
     "build:preview": "vite build --mode preview --outDir dist-preview",
     "test": "vitest run",
     "e2e": "vite build --outDir dist-preview && node e2e/run.mjs",
+    "e2e:server": "node e2e/server.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": { "@mooves/core": "workspace:*", "react": "19.2.0", "react-dom": "19.2.0" },

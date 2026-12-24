@@ -40,6 +40,9 @@ export const createMemoryStore = (initial?: Partial<StoreSnapshot>, onCommit?: (
       if (!data[table].has(row.id)) throw new DomainError('NOT_FOUND', `${table} ${row.id} not found`);
       (data[table] as Map<string, unknown>).set(row.id, clone(row));
     },
+    remove: (table, id) => {
+      data[table].delete(id);
+    },
     transaction(fn) {
       if (depth > 0) return fn();
       const before = copyData();

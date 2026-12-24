@@ -57,3 +57,6 @@ Labels follow the brief's vocabulary. Evidence column cites the test that proves
 ## 5. Production-readiness assessment
 
 **Not production ready.** The slice is a correct, tested foundation; it cannot take real customers until payments, verification, file storage, Postgres, deployment and a legal review are in place. See `MOOVES_KNOWN_ISSUES.md` and `MOOVES_IMPLEMENTATION_REGISTER.md`.
+
+## 6. Update, 24 December 2026 (v0.2)
+The sections above record the state on 19 December. Since then: the web app has been driven against the real API in a browser with three signed-in people (`e2e/server.mjs`), and business, marketplace, storage, freight, task, recycling, support and account journeys were built and tested. Payments, live maps, document storage, SMS and email, hosting and native apps are unchanged: still not in place. The verdict is unchanged too: **not production ready**.

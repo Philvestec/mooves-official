@@ -2,37 +2,31 @@
 
 Statuses: NOT STARTED · INVESTIGATING · PLANNED · IN DEVELOPMENT · IMPLEMENTED · INTEGRATION TESTING · ACCEPTANCE TESTING · PRODUCTION READY · BLOCKED. Nothing is PRODUCTION READY.
 
-| WP | Module | Requirement | Status | Evidence | Next / blocker |
-|---|---|---|---|---|---|
-| WP-00 | Audit | Inspect repo, write audit | IMPLEMENTED | `MOOVES_TECHNICAL_AUDIT.md` | — |
-| WP-01 | Monorepo & tooling | Workspaces, strict TS, tests | IMPLEMENTED | `pnpm test`, `pnpm typecheck` | Add CI workflow |
-| WP-02 | Service engine | Catalogue, vehicles, evidence rules | INTEGRATION TESTING | core tests | Storage/freight/task/recycling workflows |
-| WP-03 | Pricing engine | Itemised, VAT, driver split | INTEGRATION TESTING | `pricing.test.ts` | Pricing rules in DB, versioned; contract pricing |
-| WP-04 | Booking engine | Quotes, expiry, idempotent confirm, cancel | INTEGRATION TESTING | `journey.test.ts` | Scheduled/recurring bookings |
-| WP-05 | Job engine | State machine, events, evidence | INTEGRATION TESTING | `workflow.test.ts`, journey | Disputes case management |
-| WP-06 | Dispatch | Eligibility, ranking, atomic accept, re-dispatch | INTEGRATION TESTING | dispatch tests | Offer expiry timers, batching, multi-stop |
-| WP-07 | Payments | Port + sandbox | IMPLEMENTED | journey tests | BLOCKED on processor account (Stripe Connect) |
-| WP-08 | Ledger | Double-entry, immutable, payouts, refunds | INTEGRATION TESTING | ledger assertions, DB triggers | Reconciliation against processor reports |
-| WP-09 | Identity | Users, roles, scrypt, sessions | INTEGRATION TESTING | `api.test.ts` | Password reset, MFA for admins, organisations |
-| WP-10 | API | HTTP, auth, rate limit, ops | INTEGRATION TESTING | `api.test.ts` | OpenAPI document, versioning policy, structured request IDs |
-| WP-11 | Customer web | Book, pay, track, cancel, review | ACCEPTANCE TESTING (sandbox) | e2e journey | Saved addresses, receipts PDF, messaging |
-| WP-12 | Driver web | Onboard, offers, active job, earnings | ACCEPTANCE TESTING (sandbox) | e2e journey | Native app, offline mode, GPS |
-| WP-13 | Ops console | Verify, jobs, dispatch reasons, refunds, ledger, audit | ACCEPTANCE TESTING (sandbox) | e2e journey | Live map, incidents, permissions per staff role |
-| WP-14 | Maps | Gazetteer + estimate + schematic map | IMPLEMENTED | — | BLOCKED on maps provider key |
-| WP-15 | Postgres | Relational schema + migration | PLANNED | DB doc | Needs hosting decision D-003 |
-| WP-16 | Deployment | Hosting, CI, monitoring, backups | NOT STARTED | — | Needs hosting decision |
-| WP-17 | ProviderHub | Org onboarding, capacity, quotes | NOT STARTED | — | After WP-15 |
-| WP-18 | Business platform | Orgs, bulk/CSV dispatch, invoicing | NOT STARTED | — | After WP-15 |
-| WP-19 | Developer platform | API keys, scopes, webhooks | NOT STARTED | — | After WP-10 OpenAPI |
-| WP-20 | AI orchestration | Tool calling over `operations` with confirmation | NOT STARTED | Contract ready | After WP-10 |
-| WP-21 | Communications | SMS/email/push | NOT STARTED | — | Provider choice |
-| WP-22 | Storage/freight/tasks/recycling | Service workflows | NOT STARTED | — | — |
+| WP | Module | Status | Evidence | Next or blocker |
+|---|---|---|---|---|
+| WP-00 | Audit | IMPLEMENTED | `MOOVES_TECHNICAL_AUDIT.md` | — |
+| WP-01 | Monorepo, strict types, tests | IMPLEMENTED | `pnpm test`, `pnpm typecheck` | CI pipeline |
+| WP-02 | Services: 7 instant, 3 by offers | INTEGRATION TESTING | core tests, browser journeys | Waste and freight rules need legal input |
+| WP-03 | Pricing, versioned rate cards, access | INTEGRATION TESTING | `pricing.test.ts`, `extended.test.ts` | Founder's real prices, contract pricing |
+| WP-04 | Booking, sentence reader, reschedule, bulk, repeat | INTEGRATION TESTING | `understand.test.ts`, journeys | Real addresses |
+| WP-05 | Job lifecycle, proof, extra items, disputes | INTEGRATION TESTING | core tests, journeys | Multi-stop |
+| WP-06 | Dispatch, timed offers, manual assignment | INTEGRATION TESTING | core tests | Batching, route planning |
+| WP-07 | Payments | IMPLEMENTED (sandbox) | core tests | BLOCKED on a payment account |
+| WP-08 | Ledger, refunds, payouts | INTEGRATION TESTING | core and API tests | Reconcile with a processor |
+| WP-09 | Identity, roles, teams, suspension, closing | INTEGRATION TESTING | API and core tests | Email verification, reset, two-step sign-in for staff |
+| WP-10 | API | INTEGRATION TESTING | `api.test.ts` | OpenAPI file |
+| WP-11 | Customer app | ACCEPTANCE TESTING | sandbox and server journeys | People outside the team |
+| WP-12 | Driver app | ACCEPTANCE TESTING | sandbox and server journeys | Native app, GPS, offline |
+| WP-13 | Operations | ACCEPTANCE TESTING | sandbox and server journeys | Staff permissions |
+| WP-14 | Maps | IMPLEMENTED (drawn, not live) | — | BLOCKED on a maps account |
+| WP-15 | Postgres | PLANNED | database doc | D-003 |
+| WP-16 | Hosting, monitoring, backups | NOT STARTED | — | D-003 |
+| WP-17 | Marketplace for providers | ACCEPTANCE TESTING | sandbox journeys | Provider agreement |
+| WP-18 | Business platform | ACCEPTANCE TESTING | sandbox journeys | Invoicing on account |
+| WP-19 | API keys and webhooks | INTEGRATION TESTING | `api.test.ts` | Developer docs, shop plug-ins |
+| WP-20 | Language model assistant | NOT STARTED | rules reader is in place | D-010 |
+| WP-21 | SMS, email, push | NOT STARTED | in-app only | Provider choice |
+| WP-22 | Website | ACCEPTANCE TESTING | sandbox journeys | Legal text |
+| WP-23 | Design system and artwork | IMPLEMENTED | design system doc, axe run | Founder approval |
 
-## Dependency graph (next 4 slices)
-```
-WP-15 Postgres ─┬─> WP-16 Deploy ─> real pilot
-WP-07 Stripe ───┘
-WP-10 OpenAPI ──> WP-19 Developer ─> WP-20 AI tools
-WP-15 ──────────> WP-17 ProviderHub, WP-18 Business
-```
-**Recommended next vertical slice:** hosted pilot = Postgres store + Stripe Connect test mode + deployment + maps provider, with the same journeys passing against the real API.
+**Recommended next slice:** a hosted pilot. Postgres, a payment account in test mode, real addresses and routing, email verification, and the same journeys passing there.

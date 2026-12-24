@@ -1,0 +1,55 @@
+/* One light source for every illustration: top brightest, left mid, right darkest. */
+:root {
+  --a-body-t: #ffffff; --a-body-l: #e6e8ec; --a-body-r: #c9cdd4;
+  --a-soft-t: #d9dce2; --a-soft-l: #bfc4cc; --a-soft-r: #a5abb5;
+  --a-hot-t: #ff8450; --a-hot-l: #ff5b1f; --a-hot-r: #d94410;
+  --a-dark-t: #4a4e57; --a-dark-l: #2b2e35; --a-dark-r: #1c1e23;
+  --a-card-t: #ecc79c; --a-card-l: #d9ab78; --a-card-r: #bd8c58;
+  --a-glass-t: #59616e; --a-glass-l: #3d4450; --a-glass-r: #2c323c;
+  --c-road: #dfe2e7; --c-block: #f1f2f4; --c-lane: #ffffff; --c-park: #cfe3c6; --c-tree: #7fb069;
+  --c-top: #ffffff; --c-left: #e3e6ea; --c-right: #cdd1d8; --c-win: #b4bac4; --c-rim: #eceef1;
+  --c-shadow: #0f172a1f;
+}
+[data-theme='dark'] {
+  --c-road: #14161a; --c-block: #22252b; --c-lane: #383c45; --c-park: #22382a; --c-tree: #3f6b4a;
+  --c-top: #4a4f5a; --c-left: #353943; --c-right: #282b33; --c-win: #6d7482; --c-rim: #41454f;
+  --c-shadow: #00000059;
+}
+.art { display: block; width: 100%; height: 100%; overflow: visible; }
+.f { stroke-linejoin: round; stroke-width: 0.06; }
+.f-body-t { fill: var(--a-body-t); stroke: var(--a-body-t); } .f-body-l { fill: var(--a-body-l); stroke: var(--a-body-l); } .f-body-r { fill: var(--a-body-r); stroke: var(--a-body-r); }
+.f-soft-t { fill: var(--a-soft-t); stroke: var(--a-soft-t); } .f-soft-l { fill: var(--a-soft-l); stroke: var(--a-soft-l); } .f-soft-r { fill: var(--a-soft-r); stroke: var(--a-soft-r); }
+.f-hot-t { fill: var(--a-hot-t); stroke: var(--a-hot-t); } .f-hot-l { fill: var(--a-hot-l); stroke: var(--a-hot-l); } .f-hot-r { fill: var(--a-hot-r); stroke: var(--a-hot-r); }
+.f-dark-t { fill: var(--a-dark-t); stroke: var(--a-dark-t); } .f-dark-l { fill: var(--a-dark-l); stroke: var(--a-dark-l); } .f-dark-r { fill: var(--a-dark-r); stroke: var(--a-dark-r); }
+.f-card-t { fill: var(--a-card-t); stroke: var(--a-card-t); } .f-card-l { fill: var(--a-card-l); stroke: var(--a-card-l); } .f-card-r { fill: var(--a-card-r); stroke: var(--a-card-r); }
+.f-glass-t { fill: var(--a-glass-t); stroke: var(--a-glass-t); } .f-glass-l { fill: var(--a-glass-l); stroke: var(--a-glass-l); } .f-glass-r { fill: var(--a-glass-r); stroke: var(--a-glass-r); }
+.f-tyre { fill: #24262b; } .f-tyre-in { fill: #121316; } .f-hub { fill: #c9cdd4; }
+.f-line { fill: none; stroke: #00000024; stroke-width: 0.09; }
+.f-rod { fill: none; stroke: #ffffff8c; stroke-width: 0.12; }
+.f-livery { fill: #fff; }
+.f-string { fill: none; stroke: #2b2e35; stroke-width: 0.12; }
+.f-hole { fill: #fff; }
+.f-shadow { fill: var(--c-shadow); }
+.f-spoke { fill: none; stroke: #24262b; stroke-width: 0.32; }
+.f-frame { fill: none; stroke: #c3c8d0; stroke-width: 0.42; stroke-linecap: round; stroke-linejoin: round; }
+.f-seat { fill: none; stroke: #24262b; stroke-width: 0.6; stroke-linecap: round; }
+
+.city { display: block; width: 100%; height: 100%; background: var(--c-road); }
+.g-road { fill: var(--c-road); } .g-block { fill: var(--c-block); stroke: var(--c-block); stroke-width: 0.9; stroke-linejoin: round; }
+.g-park { fill: var(--c-park); stroke: var(--c-park); stroke-width: 0.9; stroke-linejoin: round; }
+.g-lane { stroke: var(--c-lane); stroke-width: 0.18; stroke-dasharray: 1.3 1.1; fill: none; }
+.tree { fill: var(--c-tree); } .tree-stem { stroke: #8a7a66; stroke-width: 0.3; }
+.b-t { fill: var(--c-top); } .b-l { fill: var(--c-left); } .b-r { fill: var(--c-right); }
+.b-rim { fill: var(--c-rim); } .b-wl { fill: var(--c-win); opacity: 0.75; } .b-wr { fill: var(--c-win); }
+.bld.hot .b-t, .v-load .b-t { fill: var(--a-hot-t); } .bld.hot .b-l, .v-load .b-l { fill: var(--a-hot-l); } .bld.hot .b-r, .v-load .b-r { fill: var(--a-hot-r); }
+.bld.hot .b-rim { fill: #ff7038; } .bld.hot .b-wl, .bld.hot .b-wr { fill: #a8330a; opacity: 0.8; }
+.v-cab .b-t { fill: #3a3d45; } .v-cab .b-l { fill: #24262b; } .v-cab .b-r { fill: #121316; }
+.mini { filter: drop-shadow(0 0.5px 0.6px #00000040); }
+.route { fill: none; stroke: #ff5b1f; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; }
+.route-bed { stroke: #fff; stroke-width: 1.9; opacity: 0.9; }
+[data-theme='dark'] .route-bed { stroke: #000; opacity: 0.55; }
+.route-ahead { stroke: #ffb294; }
+[data-theme='dark'] .route-ahead { stroke: #7a3216; }
+.route-ghost { stroke-width: 0.35; opacity: 0.55; stroke-dasharray: 0.9 1.1; }
+.pin path { fill: #000; stroke: #fff; stroke-width: 0.5; } .pin circle, .pin rect { fill: #fff; }
+.pin-to path { fill: #ff5b1f; } .pin-to rect { fill: #000; }

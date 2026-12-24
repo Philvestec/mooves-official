@@ -11,7 +11,7 @@
 | Tests | Vitest (unit, integration, HTTP); Playwright (browser journey) | `*/test`, `apps/web/e2e` |
 
 ## Module boundaries
-- `packages/core` owns **all** business rules. It exposes `createPlatform(deps)` whose methods are the use cases, and `operations` — the public operation catalogue.
+- `packages/core` owns **all** business rules. It exposes `createPlatform(deps)` whose methods are the use cases (larger areas live in `src/modules/`), and `operations` — the public operation catalogue.
 - Adapters (API, browser sandbox, future mobile/AI) never re-implement a rule; they call `runOperation(platform, actor, name, input)`.
 - Ports: `Store` (persistence, synchronous, transactional), `PaymentProcessor`, `Geocoder`, `RouteEstimator`, clock and ID generators (injectable for tests).
 
@@ -29,5 +29,6 @@ pnpm test                 # all unit/integration tests
 pnpm typecheck
 pnpm dev:api              # http://localhost:8787
 pnpm dev:web              # http://localhost:5173 (sandbox unless VITE_MOOVES_API_URL is set)
-pnpm --filter @mooves/web e2e   # browser journey (needs Playwright + Chromium installed)
+pnpm --filter @mooves/web e2e          # 12 browser journeys on the sandbox (needs Playwright + Chromium)
+pnpm --filter @mooves/web e2e:server   # one full job against the real API with three signed-in people
 ```

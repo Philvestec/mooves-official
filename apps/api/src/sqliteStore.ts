@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { DomainError, TABLE_NAMES, type Store, type TableName, type Tables } from '@mooves/core';
+import { DomainError, TABLE_NAMES, V1_TABLES, V2_TABLES, type Store, type TableName, type Tables } from '@mooves/core';
 
 /**
  * node:sqlite implementation of the core Store port.
@@ -12,7 +12,7 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
     id: 1,
     name: 'documents_and_auth',
     sql: [
-      ...TABLE_NAMES.map((t) => `CREATE TABLE IF NOT EXISTS ${t} (id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK (json_valid(data)))`),
+      ...V1_TABLES.map((t) => `CREATE TABLE IF NOT EXISTS ${t} (id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK (json_valid(data)))`),
       `CREATE UNIQUE INDEX IF NOT EXISTS users_email_uq ON users (json_extract(data, '$.email'))`,
       `CREATE UNIQUE INDEX IF NOT EXISTS journal_source_uq ON journal (json_extract(data, '$.source'), json_extract(data, '$.sourceId'))`,
       `CREATE INDEX IF NOT EXISTS jobs_state_ix ON jobs (json_extract(data, '$.state'))`,
@@ -25,6 +25,22 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       `CREATE TABLE IF NOT EXISTS credentials (user_id TEXT PRIMARY KEY, password_hash TEXT NOT NULL, created_at TEXT NOT NULL)`,
       `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, revoked_at TEXT)`,
       `CREATE INDEX IF NOT EXISTS sessions_user_ix ON sessions (user_id)`,
+    ].join(';\n'),
+  },
+  {
+    id: 2,
+    name: 'accounts_support_marketplace_business',
+    sql: [
+      ...V2_TABLES.map((t) => `CREATE TABLE IF NOT EXISTS ${t} (id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK (json_valid(data)))`),
+      `CREATE UNIQUE INDEX IF NOT EXISTS api_keys_hash_uq ON apiKeys (json_extract(data, '$.hash'))`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS members_uq ON members (json_extract(data, '$.businessId'), json_extract(data, '$.email'))`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS pricing_version_uq ON pricingVersions (json_extract(data, '$.version'))`,
+      `CREATE INDEX IF NOT EXISTS messages_job_ix ON messages (json_extract(data, '$.jobId'))`,
+      `CREATE INDEX IF NOT EXISTS notifications_user_ix ON notifications (json_extract(data, '$.userId'))`,
+      `CREATE INDEX IF NOT EXISTS deliveries_due_ix ON webhookDeliveries (json_extract(data, '$.state'), json_extract(data, '$.nextAttemptAt'))`,
+      // Published rate cards are history: a quote must always be able to point back at the version it used.
+      `CREATE TRIGGER IF NOT EXISTS pricing_immutable_u BEFORE UPDATE ON pricingVersions BEGIN SELECT RAISE(ABORT, 'rate card versions are immutable'); END`,
+      `CREATE TRIGGER IF NOT EXISTS pricing_immutable_d BEFORE DELETE ON pricingVersions BEGIN SELECT RAISE(ABORT, 'rate card versions are immutable'); END`,
     ].join(';\n'),
   },
 ];
@@ -80,6 +96,9 @@ export const createSqliteStore = (db: DatabaseSync): Store => {
     update(table, row) {
       const r = db.prepare(`UPDATE ${assertTable(table)} SET data = ? WHERE id = ?`).run(JSON.stringify(row), row.id);
       if (r.changes === 0) throw new DomainError('NOT_FOUND', `${table} ${row.id} not found`);
+    },
+    remove(table, id) {
+      db.prepare(`DELETE FROM ${assertTable(table)} WHERE id = ?`).run(id);
     },
     transaction(fn) {
       const sp = `sp_${depth}`;

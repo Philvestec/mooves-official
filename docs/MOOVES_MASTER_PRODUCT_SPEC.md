@@ -3,18 +3,18 @@
 > Mooves turns any physical request into a verified, priced, assigned, tracked and completed execution event.
 
 ## Users and their jobs
-| User | Core job | Built in v0.1 |
+| User | Core job | Built in v0.2 |
 |---|---|---|
 | Customer | "Tell Mooves what needs moving; everything else is handled." | Book, price, pay (sandbox), track with codes, cancel, review, receipt |
 | Driver | One income stream from all movement demand nearby | Onboard, get verified, go online, see earnings before accepting, accept/decline, collect and deliver with codes and evidence, earnings and payouts |
 | Operations (admin) | Run a safe, auditable marketplace | Verify drivers, watch jobs, read dispatch reasoning, cancel, refund, reconcile ledger, run payouts, read audit log |
-| Provider (ProviderHub) | Supply fleet capacity | Not yet |
-| Business | Logistics operating system | Not yet |
-| Developer | Integrate via API | Operation contract exists; no keys/portal yet |
+| Provider | Supply fleet capacity | Quote for work, assign own drivers, storage sites |
+| Business | Logistics operating system | Team, CSV upload, repeats, dispatch, fleet, storage, billing, analytics |
+| Developer | Integrate via API | API keys, signed webhooks, operation catalogue |
 
-## Service catalogue (v0.1)
-Live and bookable: instant delivery, parcels & documents, furniture & bulky items, house & office removals, marketplace collection, waste removal.
-Catalogued as "Coming next" (shown, not bookable): storage, shipping & freight, tasks & local jobs, recycling & donation.
+## Service catalogue
+Instant price: instant delivery, parcels, furniture, removals, marketplace collection, waste, recycling and donation.
+By offers: storage, freight, tasks. Operations can pause any of them, and a paused service cannot be booked anywhere.
 
 ## Product rules that the code enforces
 1. Prices are fixed and itemised before booking; the quote is held for 30 minutes.
@@ -27,8 +27,12 @@ Catalogued as "Coming next" (shown, not bookable): storage, shipping & freight, 
 8. Drivers see what they will earn before accepting and never see the verification codes.
 9. Every state change and every consequential admin action is recorded with actor and time.
 
-## Coverage
-London only in v0.1 (36-area gazetteer). Expansion needs the maps provider (see integration register).
+10. A price never rises after booking unless the customer approves extra items.
+11. Prohibited goods are refused when quoting, not at the door.
+12. Nothing is shown as available, insured or paid unless it is.
 
-## Out of scope for v0.1
+## Coverage
+London only (36-area gazetteer). Expansion needs the maps provider (see integration register).
+
+## Out of scope for now
 Crypto, BNPL, blockchain contracts, AR scanning and IoT tracking from earlier concept documents are not planned until the core marketplace is live; they carry regulatory and cost questions noted in the decision register.
